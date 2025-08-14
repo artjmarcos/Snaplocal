@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SnapLocal — MVP</title>
+  <meta name="description" content="SnapLocal — Fotos locales bajo demanda" />
+  <style>
+    :root{
+      --bg:#0b0f12; --card:#0f1518; --muted:#9aa6ad; --accent:#00ff99; --line:rgba(255,255,255,0.06);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background:var(--bg); color:#e6f2ef; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    .wrap{max-width:1040px; margin:24px auto; padding:0 16px}
+    header{display:flex; gap:14px; align-items:center; margin-bottom:16px}
+    .logo{width:56px; height:56px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-weight:800; color:var(--accent); box-shadow:0 6px 18px rgba(0,0,0,.6); background:linear-gradient(135deg,#04281f,#00382a)}
+    h1{font-size:20px; margin:0}
+    p.muted{margin:2px 0 0 0; color:var(--muted); font-size:13px}
+    .grid{display:grid; grid-template-columns:1fr 360px; gap:16px}
+    @media (max-width: 860px){ .grid{grid-template-columns:1fr} }
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent); border:1px solid var(--line); border-radius:14px; padding:14px}
+    .toolbar{display:flex; gap:8px; align-items:center; margin-bottom:10px}
+    .btn{background:transparent; border:1px solid var(--line); color:var(--accent); padding:10px 12px; border-radius:10px; font-weight:600; cursor:pointer}
+    .btn.primary{background:linear-gradient(90deg, rgba(0,255,153,.08), rgba(0,255,153,.02)); border-color:rgba(0,255,153,.25)}
+    .btn:active{transform:translateY(1px)}
+    .pill{padding:6px 10px; border:1px solid var(--line); border-radius:10px; background:rgba(0,0,0,.25); color:var(--accent); font-weight:800; font-size:13px}
+
+    .req{display:flex; gap:12px; margin:0 0 12px 0}
+    .req img{width:168px; height:120px; object-fit:cover; border-radius:10px; border:1px solid var(--line)}
+    .req h3{margin:0 0 4px 0; font-size:16px}
+    .req .desc{color:var(--muted); font-size:13px}
+    .req .row{display:flex; align-items:center; justify-content:space-between; margin-top:8px}
+    .actions{display:flex; gap:8px}
+
+    aside .stat{display:flex; align-items:center; justify-content:space-between; padding:12px; border-radius:10px; border:1px solid rgba(0,255,153,.2); background:linear-gradient(90deg, rgba(0,255,153,.05), transparent)}
+    .box{margin-top:12px; padding:10px; border-radius:10px; border:1px solid var(--line); background:rgba(255,255,255,.02)}
+
+    .map{height:180px; display:flex; align-items:center; justify-content:center; color:var(--muted); border-radius:10px; border:1px solid var(--line); background:linear-gradient(180deg,#061014,#0b1415)}
+    footer{text-align:center; color:var(--muted); margin-top:16px; font-size:13px}
+
+    .slider-wrap{display:flex; align-items:center; gap:8px}
+    input[type=range]{width:160px}
+
+    /* Placeholder images (SVG backgrounds) */
+    .ph{width:168px; height:120px; border-radius:10px; border:1px solid var(--line); display:flex; align-items:center; justify-content:center; color:#cfe9e0; background:
+      radial-gradient(120px 60px at 30% 20%, rgba(0,255,153,.08), transparent),
+      radial-gradient(120px 60px at 70% 80%, rgba(0,255,153,.06), transparent),
+      #0d1417}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">SL</div>
+      <div>
+        <h1>SnapLocal — Fotos locales bajo demanda</h1>
+        <p class="muted">MVP gratuito para GitHub Pages • Diseño: oscuro tecnológico</p>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="card">
+        <div class="toolbar">
+          <button class="btn primary" id="newReq">Pedir foto (Pagar y pedir)</button>
+          <button class="btn" id="toggleRole">Cambiar a modo: <span id="roleLabel">Solicitante</span></button>
+          <div style="flex:1"></div>
+          <span class="muted" style="font-size:13px">Códigos: <strong style="color:var(--accent)">VLR-SOL-001…025</strong></span>
+        </div>
+
+        <div id="list"></div>
+      </section>
+
+      <aside class="card">
+        <div class="stat">
+          <div>
+            <div class="muted" style="font-size:13px">Saldo disponible</div>
+            <div id="balance" style="color:var(--accent); font-weight:900; font-size:18px">0 CLP</div>
+          </div>
+          <div style="text-align:right">
+            <div class="muted" style="font-size:13px">Rol actual</div>
+            <div id="roleBox" style="color:var(--accent); font-weight:800">Solicitante</div>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="muted" style="margin-bottom:6px; font-size:13px">Precio simbólico</div>
+          <div class="slider-wrap">
+            <span class="pill">500</span>
+            <input id="price" type="range" min="500" max="2000" step="100" value="1000" />
+            <span class="pill">2000</span>
+          </div>
+          <div class="muted" style="margin-top:6px; font-size:13px">Seleccionado: <strong id="priceVal" style="color:var(--accent)">1000</strong> CLP</div>
+        </div>
+
+        <div class="map box">Mapa (ubicación aproximada)</div>
+
+        <div class="box">
+          <div class="muted">Tu código de invitación</div>
+          <div class="pill" style="display:inline-block; margin-top:8px">VLR-SOL-001</div>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      Demo creada para SnapLocal • Lista para publicar gratis en GitHub Pages
+    </footer>
+  </div>
+
+  <script>
+    // --- Datos simulados con fotos/placa oscuras ---
+    const sample = [
+      { id:1, title:'Playa de Villarrica', desc:'¿Hay mucha gente ahora?', zone:'Costanera', reward:1200, image:null, tag:'Playa de Villarrica' },
+      { id:2, title:'Fila Banco Estado', desc:'¿Cuánto se demora la cola?', zone:'Centro', reward:1500, image:null, tag:'Fila Banco Estado' },
+      { id:3, title:'Hospital de Villarrica', desc:'Foto general de acceso (ocupación)', zone:'Sector Hospital', reward:2000, image:null, tag:'Hospital de Villarrica' },
+    ];
+
+    // Crea un cuadro placeholder con texto (sin imágenes externas) para GitHub Pages
+    function placeholderEl(text){
+      const el = document.createElement('div');
+      el.className = 'ph';
+      el.textContent = text;
+      return el;
+    }
+
+    let role = 'requester';
+    let balance = 0;
+
+    const list = document.getElementById('list');
+    const price = document.getElementById('price');
+    const priceVal = document.getElementById('priceVal');
+    const roleLabel = document.getElementById('roleLabel');
+    const roleBox = document.getElementById('roleBox');
+    const balanceBox = document.getElementById('balance');
+
+    price.addEventListener('input', ()=> priceVal.textContent = price.value);
+
+    function render(){
+      list.innerHTML = '';
+      sample.forEach(req => {
+        const row = document.createElement('div');
+        row.className = 'req';
+
+        const imgWrap = placeholderEl(req.tag);
+        row.appendChild(imgWrap);
+
+        const col = document.createElement('div');
+        col.style.flex = '1';
+
+        const h3 = document.createElement('h3'); h3.textContent = req.title; col.appendChild(h3);
+        const d = document.createElement('div'); d.className='desc'; d.textContent = `${req.desc} • ${req.zone}`; col.appendChild(d);
+
+        const row2 = document.createElement('div'); row2.className='row';
+        const priceTag = document.createElement('div'); priceTag.className='pill'; priceTag.textContent = `${req.reward} CLP`;
+        row2.appendChild(priceTag);
+        const actions = document.createElement('div'); actions.className='actions';
+
+        const takeBtn = document.createElement('button'); takeBtn.className='btn'; takeBtn.textContent='Tomar foto';
+        takeBtn.onclick = () => {
+          if (role !== 'shooter') return alert('Cambia a modo Fotógrafo para tomar esta foto.');
+          balance += Math.floor(req.reward * 0.8);
+          balanceBox.textContent = balance + ' CLP';
+          alert(`Simulación: tomaste la foto "${req.title}". +${Math.floor(req.reward*0.8)} CLP a tu saldo.`);
+        };
+
+        const payBtn = document.createElement('button'); payBtn.className='btn primary'; payBtn.textContent='Pagar y pedir';
+        payBtn.onclick = () => {
+          if (role !== 'requester') return alert('Cambia a modo Solicitante para crear/pagar una solicitud.');
+          const p = Number(price.value);
+          alert(`Simulación: pagaste ${p} CLP para pedir una foto similar a "${req.title}".`);
+        };
+
+        actions.appendChild(takeBtn); actions.appendChild(payBtn);
+        row2.appendChild(actions); col.appendChild(row2);
+        row.appendChild(col);
+        list.appendChild(row);
+      });
+    }
+
+    document.getElementById('toggleRole').addEventListener('click', ()=>{
+      role = role === 'requester' ? 'shooter' : 'requester';
+      roleLabel.textContent = role === 'requester' ? 'Solicitante' : 'Fotógrafo';
+      roleBox.textContent = role === 'requester' ? 'Solicitante' : 'Fotógrafo';
+    });
+
+    document.getElementById('newReq').addEventListener('click', ()=>{
+      if (role !== 'requester') { alert('Cambia a modo Solicitante para crear una solicitud.'); return; }
+      const p = Number(price.value);
+      const title = prompt('Título de tu pedido (ej: Foto fila Banco BCI)');
+      if (!title) return;
+      const zone = prompt('Zona/sector (ej: Centro)') || 'Zona'
+      sample.unshift({ id: Date.now(), title, desc:'Pedido creado por ti', zone, reward:p, image:null, tag:'Solicitud nueva' });
+      render();
+      alert(`Tu pedido fue creado con precio ${p} CLP (simulado).`);
+    });
+
+    render();
+  </script>
+</body>
+</html>
